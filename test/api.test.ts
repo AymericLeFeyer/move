@@ -10,12 +10,9 @@ const PORT = 3900 + Math.floor(Math.random() * 90);
 const BASE = `http://127.0.0.1:${PORT}`;
 let proc: ChildProcess;
 let dir: string;
-let cookie = '';
 
 async function req(method: string, p: string, body?: unknown) {
-  const r = await fetch(BASE + p, { method, headers: { ...(body ? { 'content-type': 'application/json' } : {}), cookie }, body: body ? JSON.stringify(body) : undefined });
-  const sc = r.headers.get('set-cookie');
-  if (sc) cookie = sc.split(';')[0];
+  const r = await fetch(BASE + p, { method, headers: body ? { 'content-type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
   const t = await r.text();
   let j: unknown = t;
   try { j = JSON.parse(t); } catch { /* texte */ }
@@ -25,7 +22,7 @@ async function req(method: string, p: string, body?: unknown) {
 before(async () => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), 'move-test-'));
   proc = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', 'server/index.ts'], {
-    env: { ...process.env, PORT: String(PORT), HOST: '127.0.0.1', DATA_DIR: dir, MOVE_NO_SCHEDULER: '1', MOVE_PASSWORD: 'secret', UH_TOKEN: '', HA_URL: '', HA_TOKEN: '', ANTHROPIC_API_KEY: '' },
+    env: { ...process.env, PORT: String(PORT), HOST: '127.0.0.1', DATA_DIR: dir, MOVE_NO_SCHEDULER: '1', UH_TOKEN: '', HA_URL: '', HA_TOKEN: '', ANTHROPIC_API_KEY: '' },
     stdio: 'ignore',
   });
   for (let i = 0; i < 50; i++) {
@@ -36,11 +33,10 @@ before(async () => {
 });
 after(() => { proc.kill(); fs.rmSync(dir, { recursive: true, force: true }); });
 
-test('l’API exige la connexion', async () => {
-  assert.equal((await req('GET', '/api/status')).status, 401);
-  assert.equal((await req('POST', '/api/login', { password: 'non' })).status, 401);
-  assert.equal((await req('POST', '/api/login', { password: 'secret' })).status, 200);
+test('l’API répond sans authentification, et refuse les requêtes d’une autre origine', async () => {
   assert.equal((await req('GET', '/api/status')).status, 200);
+  const r = await fetch(BASE + '/api/weights', { method: 'POST', headers: { 'content-type': 'application/json', origin: 'http://ailleurs.example' }, body: '{}' });
+  assert.equal(r.status, 403);
 });
 
 test('réglages : les secrets ne sont jamais renvoyés en clair', async () => {
@@ -80,7 +76,7 @@ test('contexte envoyé à Claude', async () => {
   assert.match(String(r.body), /date,pas,mouvement/);
 });
 
-test('synchro sans configuration : erreur lisible, pas de 401', async () => {
+test('synchro sans configuration : erreur lisible', async () => {
   const r = await req('POST', '/api/sync/ultrahuman', {});
   assert.equal(r.status, 400);
   assert.match(String(r.body.error), /Token Ultrahuman/);

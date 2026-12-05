@@ -2,7 +2,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { CheckCircle2, CircleDashed, LogOut, RefreshCw } from 'lucide-react';
+import { CheckCircle2, CircleDashed, RefreshCw } from 'lucide-react';
 import { api, useSettings, type Settings, type SyncLog } from '@/lib/api';
 import { PageHeader, Panel, COLORS } from '@/components/ui';
 import { cx } from '@/lib/format';
@@ -40,7 +40,7 @@ export function SettingsPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader kicker="Système" title="Réglages" right={<button className="btn" onClick={() => api('/api/logout', 'POST').then(() => qc.invalidateQueries())}><LogOut size={14} />Déconnexion</button>} />
+      <PageHeader kicker="Système" title="Réglages" />
 
       <div className="grid gap-4 xl:grid-cols-2">
         <Panel title="Bague Ultrahuman" accent={COLORS.activity} right={<Ok on={s.configured.ultrahuman} />}>

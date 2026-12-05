@@ -8,7 +8,6 @@ db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
 
 db.exec(`
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, fingerprint TEXT NOT NULL, expires_at INTEGER NOT NULL);
 -- une ligne par jour local ; raw = réponse Ultrahuman compressée (pour pouvoir ré-extraire plus tard)
 CREATE TABLE IF NOT EXISTS ring_days (
   date TEXT PRIMARY KEY,

@@ -4,7 +4,7 @@ import { HttpError } from './http.ts';
 import { settings, type Settings } from './settings.ts';
 import type { Transition } from '../shared/presence.ts';
 
-/** Erreur renvoyée telle quelle au client ; un refus du service distant devient 502 (pas 401, réservé à la session). */
+/** Erreur renvoyée telle quelle au client ; un refus ou une panne du service distant devient 502. */
 export class HaError extends HttpError {
   constructor(status: number, msg: string) { super(status === 401 || status === 403 ? 502 : status >= 500 || status < 400 ? 502 : status, msg); }
 }

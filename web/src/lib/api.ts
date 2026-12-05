@@ -1,4 +1,4 @@
-// Appels à l'API : JSON, erreurs lisibles, retour à l'écran de connexion si la session a expiré.
+// Appels à l'API : JSON et erreurs lisibles.
 import { useQuery } from '@tanstack/react-query';
 import type { Day } from '@shared/metrics';
 
@@ -6,7 +6,6 @@ export class ApiError extends Error {
   status: number;
   constructor(status: number, message: string) { super(message); this.status = status; }
 }
-export const AUTH_LOST = 'move:auth-lost';
 
 export async function api<T = unknown>(path: string, method = 'GET', body?: unknown): Promise<T> {
   const r = await fetch(path, {
@@ -16,7 +15,6 @@ export async function api<T = unknown>(path: string, method = 'GET', body?: unkn
   });
   const isJson = r.headers.get('content-type')?.includes('json');
   const j = isJson ? await r.json().catch(() => ({})) : await r.text();
-  if (r.status === 401 && path !== '/api/login') window.dispatchEvent(new Event(AUTH_LOST));
   if (!r.ok) throw new ApiError(r.status, (j as { error?: string }).error || `Erreur ${r.status}`);
   return j as T;
 }

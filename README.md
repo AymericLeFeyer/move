@@ -15,7 +15,7 @@ Interface façon salle de contrôle (silhouette 3D holographique en three.js), p
 ```bash
 npm install
 npm run build
-npm start            # http://127.0.0.1:3000, sans mot de passe en local
+npm start            # http://127.0.0.1:3000
 ```
 
 Développement : `npm run dev` (serveur) et `npm run dev:web` (interface Vite avec rechargement).
@@ -24,13 +24,14 @@ Les jetons (Ultrahuman, Home Assistant, Claude) se saisissent dans **Réglages**
 
 ## Déploiement
 
+L'app n'a pas d'authentification : elle doit rester derrière le réseau local ou un VPN.
+
 Chaque push sur `main` lance `.github/workflows/release.yml` : typecheck, tests, puis image `ghcr.io/aymericlefeyer/move`. La stack Dockhand `move` utilise `docker-compose.yml` ; variables :
 
 | Variable | Rôle |
 | --- | --- |
-| `MOVE_PASSWORD_HASH` | empreinte du mot de passe (`node server/hash-password.ts`), obligatoire hors localhost |
 | `WEB_PORT` | port exposé |
-| `PUBLIC_URL` | adresse publique (https → cookies sécurisés) |
+| `PUBLIC_URL` | adresse publique, si l'app est servie sous un autre nom d'hôte |
 | `UH_TOKEN`, `HA_URL`, `HA_TOKEN`, `HA_PERSON`, `ANTHROPIC_API_KEY` | facultatif, l'emportent sur les réglages |
 
 ## Notes

@@ -1,4 +1,5 @@
 # Stack Dockhand : un seul service, un volume pour la base SQLite.
+# Pas d'authentification : l'accès est réservé au réseau local / VPN.
 # L'image est construite par la CI (.github/workflows/release.yml) et publiée sur GHCR.
 
 services:
@@ -8,11 +9,8 @@ services:
     restart: unless-stopped
     environment:
       TZ: ${TZ:-Europe/Paris}
-      # Adresse publique (https://… pour des cookies sécurisés).
+      # Adresse publique, si l'app est servie sous un autre nom d'hôte (requêtes d'écriture autorisées depuis celle-ci).
       PUBLIC_URL: ${PUBLIC_URL:-}
-      # Mot de passe (obligatoire) : son empreinte, générée avec
-      #   docker run --rm -it ghcr.io/aymericlefeyer/move node server/hash-password.ts
-      MOVE_PASSWORD_HASH: ${MOVE_PASSWORD_HASH:-}
       # Facultatif : les jetons se saisissent dans Réglages. Définis ici, ils l'emportent.
       UH_TOKEN: ${UH_TOKEN:-}
       HA_URL: ${HA_URL:-}

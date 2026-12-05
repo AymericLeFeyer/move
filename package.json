@@ -10,8 +10,7 @@
     "dev:web": "vite --config web/vite.config.ts",
     "build": "vite build --config web/vite.config.ts",
     "test": "node --disable-warning=ExperimentalWarning --test \"test/**/*.test.ts\"",
-    "typecheck": "tsc -p . && tsc -p web && tsc -p test",
-    "hash-password": "node --disable-warning=ExperimentalWarning server/hash-password.ts"
+    "typecheck": "tsc -p . && tsc -p web && tsc -p test"
   },
   "engines": {
     "node": ">=24"

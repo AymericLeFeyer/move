@@ -6,7 +6,7 @@ import { Toaster } from 'sonner';
 import { App } from './App';
 import './index.css';
 
-const qc = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: (n, e) => n < 1 && (e as { status?: number }).status !== 401 } } });
+const qc = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: 1 } } });
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
