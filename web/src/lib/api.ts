@@ -36,7 +36,7 @@ export interface Settings {
   anthropic_key: string; ai_model: string; ai_effort: string; ai_system_prompt: string; default_system_prompt: string;
   height_cm: number | null; birth_year: number | null; sex: string;
   steps_goal: number; outside_goal_min: number; weight_goal_kg: number | null;
-  weight_reminder_days: number; reminder_hour: number; presence_min_outing: number; presence_merge_gap: number;
+  weight_reminder_days: number; reminder_hour: number; presence_min_outing: number; presence_merge_gap: number; presence_home_margin: number;
   locked: string[];
   configured: { ultrahuman: boolean; home_assistant: boolean; claude: boolean };
 }

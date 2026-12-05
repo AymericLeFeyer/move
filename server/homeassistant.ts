@@ -2,7 +2,7 @@
 import { all, get, getSetting, logSync, run, setSetting, tx } from './db.ts';
 import { HttpError } from './http.ts';
 import { settings, type Settings } from './settings.ts';
-import type { Transition } from '../shared/presence.ts';
+import { normalizeFixes, type Fix, type HomeZone, type Transition } from '../shared/presence.ts';
 
 /** Erreur renvoyée telle quelle au client ; un refus ou une panne du service distant devient 502. */
 export class HaError extends HttpError {
@@ -43,12 +43,28 @@ export async function discover(s: Pick<Settings, 'ha_url' | 'ha_token'> = settin
   };
 }
 
-/** Lit l'historique d'états de l'entité entre deux instants. */
-export async function fetchHistory(s: Settings, startMs: number, endMs: number): Promise<Transition[]> {
-  const q = new URLSearchParams({ filter_entity_id: s.ha_person, end_time: new Date(endMs).toISOString(), minimal_response: '', no_attributes: '' });
-  const rows = await ha<{ state: string; last_changed: string }[][]>(s, `/api/history/period/${encodeURIComponent(new Date(startMs).toISOString())}?${q}`);
-  return (rows[0] || []).map((x) => ({ at: Date.parse(x.last_changed), state: x.state })).filter((x) => Number.isFinite(x.at));
+const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+
+/** Lit tous les relevés de l'entité entre deux instants, avec la position GPS quand elle existe. */
+export async function fetchHistory(s: Settings, startMs: number, endMs: number): Promise<Fix[]> {
+  const q = new URLSearchParams({ filter_entity_id: s.ha_person, end_time: new Date(endMs).toISOString(), significant_changes_only: '0' });
+  const rows = await ha<HaState[][]>(s, `/api/history/period/${encodeURIComponent(new Date(startMs).toISOString())}?${q}`);
+  return (rows[0] || []).map((x) => ({
+    at: Date.parse((x as HaState & { last_updated?: string }).last_updated || x.last_changed),
+    state: x.state,
+    lat: num(x.attributes?.latitude), lon: num(x.attributes?.longitude), acc: num(x.attributes?.gps_accuracy),
+  })).filter((x) => Number.isFinite(x.at));
 }
+
+/** Zone maison (centre, rayon) ; null si absente. */
+export async function homeZone(s: Settings): Promise<HomeZone | null> {
+  const z = await ha<HaState>(s, '/api/states/zone.home').catch(() => null);
+  const lat = num(z?.attributes?.latitude), lon = num(z?.attributes?.longitude);
+  return lat !== null && lon !== null ? { lat, lon, radius: num(z?.attributes?.radius) ?? 100 } : null;
+}
+
+/** Version de la règle de normalisation : la changer (ou changer la marge) relit tout l'historique encore disponible. */
+const NORM_REV = 2;
 
 let running: Promise<{ transitions: number }> | null = null;
 
@@ -64,16 +80,22 @@ export function syncPresence(): Promise<{ transitions: number }> {
         setSetting('ha_person_synced', s.ha_person);
       }
       const now = Date.now();
+      const normKey = `${NORM_REV}:${s.presence_home_margin}`;
+      const rebuild = getSetting('ha_norm') !== normKey;
       const until = getSetting<number>('ha_synced_until');
-      const start = until ? until - 3600e3 : now - FIRST_LOOKBACK_MS;
-      const list = await fetchHistory(s, start, now);
+      const start = until && !rebuild ? until - 3600e3 : now - FIRST_LOOKBACK_MS;
+      const fixes = await fetchHistory(s, start, now);
+      const list = normalizeFixes(fixes, await homeZone(s), s.presence_home_margin);
       let added = 0;
       tx(() => {
+        // la fenêtre relue remplace ce qui était stocké (les états y sont recalculés)
+        if (list.length) run('DELETE FROM presence WHERE at >= ?', Math.max(start, list[0].at));
         for (const t of list) added += Number(run('INSERT OR IGNORE INTO presence(at,state) VALUES(?,?)', t.at, t.state).changes);
       });
+      setSetting('ha_norm', normKey);
       if (!getSetting('ha_covered_from') && list.length) setSetting('ha_covered_from', Math.max(list[0].at, start));
       setSetting('ha_synced_until', now);
-      logSync('home_assistant', true, `${added} changement(s) d'état`);
+      logSync('home_assistant', true, `${added} changement(s) d'état${rebuild ? ' (historique recalculé)' : ''}`);
       return { transitions: added };
     } catch (e) {
       logSync('home_assistant', false, (e as Error).message);

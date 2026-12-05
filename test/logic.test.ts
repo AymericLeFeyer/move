@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { addDays, dayStart, localDate, localHour, weekday } from '../shared/time.ts';
-import { outingsFrom, presenceByDay } from '../shared/presence.ts';
+import { distanceM, normalizeFixes, outingsFrom, presenceByDay } from '../shared/presence.ts';
 import { pearson, regression, rolling, strength } from '../shared/stats.ts';
 import { extractDay } from '../server/ultrahuman.ts';
 
@@ -112,4 +112,27 @@ test('extraction : journée vide', () => {
   assert.equal(d.steps, null);
   assert.equal(d.sleep_score, null);
   assert.deepEqual(d.insights, []);
+});
+
+test('présence : un relevé hors zone mais tout près de la maison compte comme à la maison', () => {
+  const home = { lat: 48.8566, lon: 2.3522, radius: 35 };
+  assert.ok(Math.abs(distanceM(48.8566, 2.3522, 48.8575, 2.3522) - 100) < 1);
+  const t0 = Date.parse('2026-12-04T21:00:00Z');
+  const m = (min: number) => t0 + min * 60_000;
+  const fixes = [
+    { at: m(0), state: 'home', lat: 48.8566, lon: 2.3522 },
+    // dérive à ~55 m, puis plus rien pendant 3 h
+    { at: m(1), state: 'not_home', lat: 48.8571, lon: 2.3522 },
+    { at: m(185), state: 'home', lat: 48.8566, lon: 2.3522 },
+    // vraie sortie : premier point proche, puis loin
+    { at: m(300), state: 'not_home', lat: 48.8570, lon: 2.3522 },
+    { at: m(302), state: 'not_home', lat: 48.8700, lon: 2.3522 },
+    { at: m(360), state: 'home', lat: 48.8566, lon: 2.3522 },
+  ];
+  assert.deepEqual(normalizeFixes(fixes, home, 100), [
+    { at: m(0), state: 'home' }, { at: m(302), state: 'not_home' }, { at: m(360), state: 'home' },
+  ]);
+  // sans zone connue ou sans tolérance : états bruts
+  assert.equal(normalizeFixes(fixes, null, 100).length, 5);
+  assert.equal(normalizeFixes(fixes, home, 0).length, 5);
 });

@@ -38,6 +38,7 @@ export const SettingsSchema = z.object({
   reminder_hour: z.number().int().min(0).max(23),
   presence_min_outing: num(0, 120),
   presence_merge_gap: num(0, 120),
+  presence_home_margin: num(0, 2000),
 });
 export type Settings = z.infer<typeof SettingsSchema>;
 
@@ -47,7 +48,7 @@ export const DEFAULTS: Settings = {
   height_cm: null, birth_year: null, sex: '',
   steps_goal: 7000, outside_goal_min: 60, weight_goal_kg: null,
   weight_reminder_days: 7, reminder_hour: 9,
-  presence_min_outing: 5, presence_merge_gap: 5,
+  presence_min_outing: 5, presence_merge_gap: 5, presence_home_margin: 100,
 };
 
 export const SECRETS = ['uh_token', 'ha_token', 'anthropic_key'] as const;

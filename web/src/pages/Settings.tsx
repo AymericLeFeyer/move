@@ -135,9 +135,10 @@ export function SettingsPage() {
           <div className="mt-2 grid grid-cols-2 gap-3">
             <Field label="Sortie minimale (min)" hint="Plus courte : ignorée."><input inputMode="numeric" value={f.presence_min_outing ?? ''} onChange={(e) => set('presence_min_outing', Number(e.target.value))} className="w-full num" /></Field>
             <Field label="Retour éclair (min)" hint="Plus court : sorties fusionnées."><input inputMode="numeric" value={f.presence_merge_gap ?? ''} onChange={(e) => set('presence_merge_gap', Number(e.target.value))} className="w-full num" /></Field>
+            <Field label="Tolérance GPS maison (m)" hint="Hors zone mais plus près que ça : à la maison."><input inputMode="numeric" value={f.presence_home_margin ?? ''} onChange={(e) => set('presence_home_margin', Number(e.target.value))} className="w-full num" /></Field>
           </div>
           <Row>
-            <button className="btn btn-primary" onClick={() => save.mutate(['height_cm', 'birth_year', 'sex', 'steps_goal', 'outside_goal_min', 'weight_goal_kg', 'weight_reminder_days', 'reminder_hour', 'presence_min_outing', 'presence_merge_gap'])}>Enregistrer</button>
+            <button className="btn btn-primary" onClick={() => save.mutate(['height_cm', 'birth_year', 'sex', 'steps_goal', 'outside_goal_min', 'weight_goal_kg', 'weight_reminder_days', 'reminder_hour', 'presence_min_outing', 'presence_merge_gap', 'presence_home_margin'])}>Enregistrer</button>
           </Row>
         </Panel>
       </div>

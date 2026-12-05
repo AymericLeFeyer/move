@@ -16,6 +16,35 @@ export const DEFAULT_PRESENCE: PresenceOptions = { minOutingMin: 5, mergeGapMin:
 
 const IGNORED = new Set(['unknown', 'unavailable', '']);
 
+/** Relevé brut : état et, si le traceur GPS les fournit, position et précision (m). */
+export interface Fix { at: number; state: string; lat?: number | null; lon?: number | null; acc?: number | null }
+/** Zone « maison » de Home Assistant : centre et rayon (m). */
+export interface HomeZone { lat: number; lon: number; radius: number }
+
+/** Distance en mètres entre deux points (haversine). */
+export function distanceM(lat1: number, lon1: number, lat2: number, lon2: number): number {
+  const r = Math.PI / 180;
+  const a = Math.sin(((lat2 - lat1) * r) / 2) ** 2 + Math.cos(lat1 * r) * Math.cos(lat2 * r) * Math.sin(((lon2 - lon1) * r) / 2) ** 2;
+  return 2 * 6371e3 * Math.asin(Math.sqrt(a));
+}
+
+/**
+ * Corrige les sorties fantômes : un relevé « not_home » situé à moins de `marginM` mètres du bord
+ * de la zone maison (GPS qui dérive, téléphone qui ne remonte plus rien pendant la nuit) compte comme « home ».
+ * Renvoie uniquement les changements d'état.
+ */
+export function normalizeFixes(fixes: Fix[], home: HomeZone | null, marginM: number): Transition[] {
+  const out: Transition[] = [];
+  for (const f of [...fixes].sort((a, b) => a.at - b.at)) {
+    let state = f.state;
+    if (state === 'not_home' && home && marginM > 0 && f.lat != null && f.lon != null
+      && distanceM(f.lat, f.lon, home.lat, home.lon) <= home.radius + marginM) state = 'home';
+    if (out.length && out[out.length - 1].state === state) continue;
+    out.push({ at: f.at, state });
+  }
+  return out;
+}
+
 /**
  * Transforme la suite d'états en périodes « dehors ».
  * Un état inconnu prolonge l'état précédent. Tout état autre que « home » compte comme dehors.
