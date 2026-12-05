@@ -36,6 +36,7 @@ export const SettingsSchema = z.object({
   weight_goal_kg: num(30, 300).nullable(),
   weight_reminder_days: num(0, 60),
   reminder_hour: z.number().int().min(0).max(23),
+  outside_nudge_hour: z.number().int().min(0).max(23).nullable(),
   presence_min_outing: num(0, 120),
   presence_merge_gap: num(0, 120),
   presence_home_margin: num(0, 2000),
@@ -47,7 +48,7 @@ export const DEFAULTS: Settings = {
   anthropic_key: '', ai_model: 'claude-opus-5-5', ai_effort: 'high', ai_system_prompt: DEFAULT_SYSTEM_PROMPT,
   height_cm: null, birth_year: null, sex: '',
   steps_goal: 7000, outside_goal_min: 60, weight_goal_kg: null,
-  weight_reminder_days: 7, reminder_hour: 9,
+  weight_reminder_days: 7, reminder_hour: 9, outside_nudge_hour: 18,
   presence_min_outing: 5, presence_merge_gap: 5, presence_home_margin: 100,
 };
 

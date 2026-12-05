@@ -34,6 +34,14 @@ CREATE TABLE IF NOT EXISTS analyses (
   input_tokens INTEGER,
   output_tokens INTEGER
 );
+-- abonnements Web Push (un par appareil / navigateur)
+CREATE TABLE IF NOT EXISTS push_subs (
+  endpoint TEXT PRIMARY KEY,
+  p256dh TEXT NOT NULL,
+  auth TEXT NOT NULL,
+  label TEXT NOT NULL DEFAULT '',
+  created_at INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS sync_log (
   id INTEGER PRIMARY KEY,
   at INTEGER NOT NULL,

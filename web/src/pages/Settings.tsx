@@ -6,6 +6,7 @@ import { CheckCircle2, CircleDashed, RefreshCw } from 'lucide-react';
 import { api, useSettings, type Settings, type SyncLog } from '@/lib/api';
 import { PageHeader, Panel, COLORS } from '@/components/ui';
 import { cx } from '@/lib/format';
+import { PushPanel } from '@/components/PushPanel';
 
 type Form = Partial<Settings>;
 const MODELS = [
@@ -129,7 +130,8 @@ export function SettingsPage() {
             <Field label="Objectif dehors (min / jour)"><input inputMode="numeric" value={f.outside_goal_min ?? ''} onChange={(e) => set('outside_goal_min', Number(e.target.value))} className="w-full num" /></Field>
             <Field label="Poids visé (kg)"><input inputMode="decimal" value={f.weight_goal_kg ?? ''} onChange={(e) => set('weight_goal_kg', num(e.target.value))} className="w-full num" /></Field>
             <Field label="Rappel de pesée (jours)" hint="0 = jamais"><input inputMode="numeric" value={f.weight_reminder_days ?? ''} onChange={(e) => set('weight_reminder_days', Number(e.target.value))} className="w-full num" /></Field>
-            <Field label="Heure du rappel"><input inputMode="numeric" value={f.reminder_hour ?? ''} onChange={(e) => set('reminder_hour', Number(e.target.value))} className="w-full num" /></Field>
+            <Field label="Heure du rappel de pesée"><input inputMode="numeric" value={f.reminder_hour ?? ''} onChange={(e) => set('reminder_hour', Number(e.target.value))} className="w-full num" /></Field>
+            <Field label="Rappel « sors un peu » (heure)" hint="Vide = jamais. Envoyé si l’objectif dehors n’est pas atteint."><input inputMode="numeric" value={f.outside_nudge_hour ?? ''} onChange={(e) => set('outside_nudge_hour', num(e.target.value))} className="w-full num" /></Field>
           </div>
           <div className="label mt-4">Détection des sorties</div>
           <div className="mt-2 grid grid-cols-2 gap-3">
@@ -138,10 +140,12 @@ export function SettingsPage() {
             <Field label="Tolérance GPS maison (m)" hint="Hors zone mais plus près que ça : à la maison."><input inputMode="numeric" value={f.presence_home_margin ?? ''} onChange={(e) => set('presence_home_margin', Number(e.target.value))} className="w-full num" /></Field>
           </div>
           <Row>
-            <button className="btn btn-primary" onClick={() => save.mutate(['height_cm', 'birth_year', 'sex', 'steps_goal', 'outside_goal_min', 'weight_goal_kg', 'weight_reminder_days', 'reminder_hour', 'presence_min_outing', 'presence_merge_gap', 'presence_home_margin'])}>Enregistrer</button>
+            <button className="btn btn-primary" onClick={() => save.mutate(['height_cm', 'birth_year', 'sex', 'steps_goal', 'outside_goal_min', 'weight_goal_kg', 'weight_reminder_days', 'reminder_hour', 'outside_nudge_hour', 'presence_min_outing', 'presence_merge_gap', 'presence_home_margin'])}>Enregistrer</button>
           </Row>
         </Panel>
       </div>
+
+      <PushPanel />
 
       <Panel title="Journal de synchronisation" accent={COLORS.hud}>
         <ul className="max-h-64 space-y-1 overflow-auto text-[12px]">

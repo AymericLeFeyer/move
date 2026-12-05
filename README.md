@@ -4,7 +4,8 @@ Tableau de bord personnel pour se rendre compte de son (manque de) mouvement :
 
 - **Bague Ultrahuman Ring Air** : pas, indice de mouvement, minutes actives, inactivité, sommeil (score, phases, hypnogramme, horaires), récupération, VFC, FC au repos, SpO2, température, VO2 max, et les états/tendances que calcule la bague.
 - **Home Assistant** : temps passé hors de chez soi à partir d'une entité `person` (calendrier façon « git graph », frises horaires, séries de jours sans sortir).
-- **Poids** saisi à la main, IMC, rappel de pesée (bandeau + notification Home Assistant).
+- **Poids** saisi à la main, IMC, rappel de pesée (bandeau, notification push, notification Home Assistant).
+- **PWA** installable : notifications push (rappel de pesée, rappel du soir si l'objectif « dehors » n'est pas atteint). Sur iPhone, ajouter Move à l'écran d'accueil puis activer les notifications dans Réglages ; il faut une adresse en https.
 - **Corrélations** entre toutes les mesures (Pearson), avec décalage « activité du jour → nuit suivante ».
 - **Analyses Claude** avec un prompt système réglable ; les chiffres envoyés sont consultables avant l'envoi.
 

@@ -81,3 +81,17 @@ test('synchro sans configuration : erreur lisible', async () => {
   assert.equal(r.status, 400);
   assert.match(String(r.body.error), /Token Ultrahuman/);
 });
+
+test('push : clé publique, abonnement, désabonnement', async () => {
+  const k = await req('GET', '/api/push');
+  assert.equal(k.status, 200);
+  assert.match(String(k.body.key), /^[A-Za-z0-9_-]{80,}$/);
+  assert.equal((await req('GET', '/api/push')).body.key, k.body.key); // stable
+  const sub = { endpoint: 'https://push.example.invalid/abc', keys: { p256dh: 'BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM', auth: 'tBHItJI5svbpez7KI4CCXg' } };
+  assert.equal((await req('POST', '/api/push/subscribe', { subscription: sub, label: 'test' })).status, 200);
+  assert.equal(((await req('GET', '/api/push')).body.devices as unknown[]).length, 1);
+  assert.equal((await req('POST', '/api/push/subscribe', { subscription: { endpoint: 'pas une url', keys: {} } })).status, 400);
+  assert.equal((await req('POST', '/api/push/unsubscribe', { endpoint: sub.endpoint })).status, 200);
+  assert.equal(((await req('GET', '/api/push')).body.devices as unknown[]).length, 0);
+  assert.equal((await req('POST', '/api/push/test', {})).status, 400);
+});
