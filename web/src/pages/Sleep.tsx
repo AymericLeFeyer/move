@@ -9,14 +9,14 @@ import { avgOf, series } from '@/lib/derive';
 import type { Day } from '@shared/metrics';
 
 const STAGES = [
-  { key: 'sleep_deep_min', label: 'Profond', color: '#6a4ce2' },
-  { key: 'sleep_rem_min', label: 'Paradoxal', color: '#9887ef' },
-  { key: 'sleep_light_min', label: 'Léger', color: '#3d9bf0' },
-  { key: 'sleep_awake_min', label: 'Éveil', color: '#e2558f' },
+  { key: 'sleep_deep_min', label: 'Profond', color: 'var(--sleep-deep)' },
+  { key: 'sleep_rem_min', label: 'Paradoxal', color: 'var(--sleep)' },
+  { key: 'sleep_light_min', label: 'Léger', color: 'var(--outside)' },
+  { key: 'sleep_awake_min', label: 'Éveil', color: 'var(--body)' },
 ] as const;
 const STAGE_OF: Record<string, { y: number; color: string; label: string }> = {
-  awake: { y: 0, color: '#e2558f', label: 'Éveil' }, rem_sleep: { y: 1, color: '#9887ef', label: 'Paradoxal' },
-  light_sleep: { y: 2, color: '#3d9bf0', label: 'Léger' }, deep_sleep: { y: 3, color: '#6a4ce2', label: 'Profond' },
+  awake: { y: 0, color: 'var(--body)', label: 'Éveil' }, rem_sleep: { y: 1, color: 'var(--sleep)', label: 'Paradoxal' },
+  light_sleep: { y: 2, color: 'var(--outside)', label: 'Léger' }, deep_sleep: { y: 3, color: 'var(--sleep-deep)', label: 'Profond' },
 };
 
 export function SleepPage() {
@@ -138,8 +138,10 @@ function Hypnogram({ night }: { night: Day }) {
   const t0 = segs[0][0], t1 = segs[segs.length - 1][1];
   const padL = 64, h = 140, row = h / 4;
   const X = (t: number) => padL + ((t - t0) / (t1 - t0)) * (width - padL);
+  // une étiquette toutes les 1, 2 ou 3 h selon la place (~38 px par étiquette)
+  const step = 3600 * Math.max(1, Math.ceil(((t1 - t0) / 3600) * 38 / Math.max(1, width - padL)));
   const hours: number[] = [];
-  for (let t = Math.ceil(t0 / 3600) * 3600; t < t1; t += 3600) hours.push(t);
+  for (let t = Math.ceil(t0 / step) * step; t < t1; t += step) hours.push(t);
   return (
     <div ref={ref}>
       {width > 0 && (
@@ -156,7 +158,7 @@ function Hypnogram({ night }: { night: Day }) {
           })}
           {hours.map((t) => (
             <text key={t} x={X(t)} y={h + 14} textAnchor="middle" className="num" fill="var(--faint)" fontSize={10}>
-              {new Date(t * 1000).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
+              {`${new Date(t * 1000).getHours()}h`}
             </text>
           ))}
         </svg>

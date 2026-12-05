@@ -1,5 +1,6 @@
 // Silhouette humaine holographique en 3D (filaire), qui tourne lentement. Construite à partir de formes simples.
 import { useEffect, useRef } from 'react';
+import { useTheme } from '@/lib/theme';
 import * as THREE from 'three';
 
 type Part = { geo: THREE.BufferGeometry; pos: [number, number, number]; rot?: [number, number, number]; scale?: [number, number, number] };
@@ -26,8 +27,11 @@ function bodyParts(): Part[] {
   return parts;
 }
 
-export default function Body3D({ color = '#5fd4ff', height = 360 }: { color?: string; height?: number }) {
+export default function Body3D({ color, height = 360 }: { color?: string; height?: number }) {
   const host = useRef<HTMLDivElement>(null);
+  const { theme } = useTheme();
+  const light = theme === 'light';
+  const hue = color ?? (light ? '#0b7fc0' : '#5fd4ff');
 
   useEffect(() => {
     const el = host.current;
@@ -42,12 +46,14 @@ export default function Body3D({ color = '#5fd4ff', height = 360 }: { color?: st
     camera.position.set(0, 1.05, 3.9);
     camera.lookAt(0, 0.9, 0);
 
-    const col = new THREE.Color(color);
+    const col = new THREE.Color(hue);
+    // sur fond clair, l'addition de lumière ne se voit pas : mélange normal
+    const blend = light ? THREE.NormalBlending : THREE.AdditiveBlending;
     const body = new THREE.Group();
     const disposables: { dispose(): void }[] = [];
-    const wireMat = new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false });
-    const fillMat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.06, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
-    const dotMat = new THREE.PointsMaterial({ color: col, size: 0.012, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });
+    const wireMat = new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: light ? 0.16 : 0.32, blending: blend, depthWrite: false });
+    const fillMat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: light ? 0.02 : 0.06, blending: blend, depthWrite: false, side: THREE.DoubleSide });
+    const dotMat = new THREE.PointsMaterial({ color: col, size: 0.012, transparent: true, opacity: light ? 0.4 : 0.9, blending: blend, depthWrite: false });
     disposables.push(wireMat, fillMat, dotMat);
 
     for (const p of bodyParts()) {
@@ -67,7 +73,7 @@ export default function Body3D({ color = '#5fd4ff', height = 360 }: { color?: st
     const base = new THREE.Group();
     for (const [r, o] of [[0.45, 0.5], [0.62, 0.3], [0.8, 0.15]] as const) {
       const ring = new THREE.RingGeometry(r, r + 0.006, 96);
-      const m = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: o, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false });
+      const m = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: o, side: THREE.DoubleSide, blending: blend, depthWrite: false });
       const mesh = new THREE.Mesh(ring, m);
       mesh.rotation.x = -Math.PI / 2;
       base.add(mesh);
@@ -80,7 +86,7 @@ export default function Body3D({ color = '#5fd4ff', height = 360 }: { color?: st
     }
     const tickGeo = new THREE.BufferGeometry();
     tickGeo.setAttribute('position', new THREE.Float32BufferAttribute(tickPts, 3));
-    const tickMat = new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending });
+    const tickMat = new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: 0.35, blending: blend });
     base.add(new THREE.LineSegments(tickGeo, tickMat));
     disposables.push(tickGeo, tickMat);
     base.position.y = 0.005;
@@ -88,11 +94,11 @@ export default function Body3D({ color = '#5fd4ff', height = 360 }: { color?: st
 
     // anneau de balayage qui monte et descend
     const scanGeo = new THREE.RingGeometry(0.0, 0.42, 64);
-    const scanMat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.08, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false });
+    const scanMat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.08, side: THREE.DoubleSide, blending: blend, depthWrite: false });
     const scan = new THREE.Mesh(scanGeo, scanMat);
     scan.rotation.x = -Math.PI / 2;
     const scanEdgeGeo = new THREE.RingGeometry(0.41, 0.42, 64);
-    const scanEdgeMat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.7, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false });
+    const scanEdgeMat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.7, side: THREE.DoubleSide, blending: blend, depthWrite: false });
     scan.add(new THREE.Mesh(scanEdgeGeo, scanEdgeMat));
     scene.add(scan);
     disposables.push(scanGeo, scanMat, scanEdgeGeo, scanEdgeMat);
@@ -139,7 +145,7 @@ export default function Body3D({ color = '#5fd4ff', height = 360 }: { color?: st
       renderer.dispose();
       renderer.domElement.remove();
     };
-  }, [color]);
+  }, [hue, light]);
 
   return <div ref={host} style={{ height }} className="w-full" aria-hidden />;
 }

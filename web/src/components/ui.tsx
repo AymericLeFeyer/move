@@ -1,7 +1,8 @@
 // Briques d'interface communes : panneau HUD, tuile chiffrée, sélecteur de période, messages.
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { AlertTriangle, Info } from 'lucide-react';
+import { AlertTriangle, Info, Monitor, Moon, Sun } from 'lucide-react';
+import { useTheme, type ThemePref } from '@/lib/theme';
 import { cx } from '@/lib/format';
 import { addDays } from '@shared/time';
 import type { Status } from '@/lib/api';
@@ -73,7 +74,7 @@ export function PeriodPicker({ value, onChange }: { value: number; onChange: (d:
     <div className="flex rounded-md border border-line bg-panel p-0.5" role="group" aria-label="Période">
       {PERIODS.map((p) => (
         <button key={p.days} onClick={() => onChange(p.days)} aria-pressed={value === p.days}
-          className={cx('num rounded px-2.5 py-1 text-[11px] transition', value === p.days ? 'bg-hud/15 text-hud shadow-[0_0_10px_rgba(95,212,255,.2)]' : 'text-muted hover:text-text')}>
+          className={cx('num rounded px-2.5 py-1 text-[11px] transition', value === p.days ? 'bg-hud/15 text-hud shadow-[0_0_10px_color-mix(in_srgb,var(--hud)_20%,transparent)]' : 'text-muted hover:text-text')}>
           {p.label}
         </button>
       ))}
@@ -109,3 +110,32 @@ export function SetupHint({ status, need }: { status?: Status; need: ('ring' | '
 export const COLORS = {
   activity: 'var(--activity)', sleep: 'var(--sleep)', recovery: 'var(--recovery)', outside: 'var(--outside)', body: 'var(--body)', hud: 'var(--hud)',
 };
+
+/** Choix du thème : système, sombre ou clair. */
+export function ThemePicker() {
+  const { pref, setPref } = useTheme();
+  const opts: [ThemePref, string, typeof Monitor][] = [['system', 'Système', Monitor], ['dark', 'Sombre', Moon], ['light', 'Clair', Sun]];
+  return (
+    <div className="inline-flex rounded-md border border-line bg-panel p-0.5" role="group" aria-label="Thème">
+      {opts.map(([v, label, Icon]) => (
+        <button key={v} onClick={() => setPref(v)} aria-pressed={pref === v}
+          className={cx('inline-flex items-center gap-1.5 rounded px-3 py-1.5 text-[12px] transition', pref === v ? 'bg-hud/15 text-hud' : 'text-muted hover:text-text')}>
+          <Icon size={13} />{label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Bouton compact qui fait tourner Système → Sombre → Clair. */
+export function ThemeToggle({ className }: { className?: string }) {
+  const { pref, setPref } = useTheme();
+  const next: Record<ThemePref, ThemePref> = { system: 'dark', dark: 'light', light: 'system' };
+  const Icon = pref === 'system' ? Monitor : pref === 'dark' ? Moon : Sun;
+  const name = pref === 'system' ? 'système' : pref === 'dark' ? 'sombre' : 'clair';
+  return (
+    <button onClick={() => setPref(next[pref])} className={cx('text-muted hover:text-text', className)} aria-label={`Thème ${name}, changer`} title={`Thème ${name}`}>
+      <Icon size={18} />
+    </button>
+  );
+}

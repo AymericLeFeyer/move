@@ -28,6 +28,40 @@
   --good: #22c55e;
   --warn: #fbb315;
   --bad: #ef5555;
+  --sleep-deep: #6a4ce2;
+  /* fonds translucides (barres, infobulles, légendes sur la 3D) */
+  --overlay: #060b12;
+  --grid: rgba(95, 212, 255, 0.035);
+  --shadow: rgba(0, 0, 0, 0.8);
+  --num-glow: 0 0 24px rgba(240, 120, 47, 0.35);
+}
+
+/* Thème clair : mêmes teintes, montées en contraste pour un fond blanc (palette validée daltonisme). */
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #eef3f7;
+  --panel: #ffffff;
+  --panel-2: #f4f8fb;
+  --line: #cddbe5;
+  --line-soft: #e4edf3;
+  --text: #0b1a26;
+  --muted: #4b6274;
+  --faint: #8197a8;
+  --hud: #0b7fc0;
+  --hud-soft: #dff1fb;
+  --activity: #f47230;
+  --sleep: #6a4ce2;
+  --sleep-deep: #4a2fb8;
+  --recovery: #00b894;
+  --outside: #257de0;
+  --body: #ee7fac;
+  --good: #16a34a;
+  --warn: #b45309;
+  --bad: #dc2626;
+  --overlay: #ffffff;
+  --grid: rgba(11, 127, 192, 0.05);
+  --shadow: rgba(15, 40, 60, 0.18);
+  --num-glow: none;
 }
 
 @theme inline {
@@ -52,6 +86,7 @@
   --color-good: var(--good);
   --color-warn: var(--warn);
   --color-bad: var(--bad);
+  --color-overlay: var(--overlay);
 }
 
 @layer base {
@@ -60,17 +95,17 @@
     font-size: 14px;
     line-height: 1.5;
     background-image:
-      radial-gradient(1200px 600px at 70% -10%, rgba(95, 212, 255, 0.07), transparent 60%),
-      linear-gradient(rgba(95, 212, 255, 0.035) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(95, 212, 255, 0.035) 1px, transparent 1px);
+      radial-gradient(1200px 600px at 70% -10%, color-mix(in srgb, var(--hud) 7%, transparent), transparent 60%),
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
     background-size: auto, 32px 32px, 32px 32px;
     background-attachment: fixed;
   }
   h1, h2, h3 { @apply font-display; letter-spacing: -0.01em; }
   :focus-visible { outline: 2px solid var(--hud); outline-offset: 2px; border-radius: 4px; }
   input, textarea, select { @apply bg-panel-2 border border-line rounded-md px-3 py-2 text-text placeholder:text-faint; }
-  input:focus, textarea:focus, select:focus { outline: none; border-color: var(--hud); box-shadow: 0 0 0 3px rgba(95, 212, 255, 0.15); }
-  ::selection { background: rgba(95, 212, 255, 0.3); }
+  input:focus, textarea:focus, select:focus { outline: none; border-color: var(--hud); box-shadow: 0 0 0 3px color-mix(in srgb, var(--hud) 15%, transparent); }
+  ::selection { background: color-mix(in srgb, var(--hud) 30%, transparent); }
 }
 
 @layer components {
@@ -78,7 +113,7 @@
   .label { @apply font-mono text-[10.5px] uppercase tracking-[0.14em] text-muted; }
   .panel {
     @apply relative rounded-xl border border-line bg-panel/80 backdrop-blur-sm;
-    box-shadow: inset 0 1px 0 rgba(95, 212, 255, 0.05), 0 10px 30px -15px rgba(0, 0, 0, 0.8);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--hud) 5%, transparent), 0 10px 30px -15px var(--shadow);
   }
   /* équerres aux coins, façon viseur */
   .panel::before, .panel::after {
@@ -90,12 +125,13 @@
     @apply inline-flex items-center justify-center gap-2 rounded-md border border-line bg-panel-2 px-3 py-1.5 text-sm text-text transition hover:border-hud/60 hover:text-hud disabled:opacity-50 disabled:pointer-events-none;
   }
   .btn-primary { @apply border-hud/50 bg-hud/10 text-hud hover:bg-hud/20; }
-  .glow { text-shadow: 0 0 18px rgba(95, 212, 255, 0.45); }
+  .glow { text-shadow: 0 0 18px color-mix(in srgb, var(--hud) 45%, transparent); }
+  :root[data-theme='light'] .glow { text-shadow: none; }
   .chip { @apply inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-mono; }
 }
 
 .scanline {
-  background: linear-gradient(to bottom, transparent, rgba(95, 212, 255, 0.18), transparent);
+  background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--hud) 18%, transparent), transparent);
   animation: scan 4s linear infinite;
 }
 @keyframes scan { from { transform: translateY(-100%); } to { transform: translateY(400%); } }

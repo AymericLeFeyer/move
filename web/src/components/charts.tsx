@@ -22,7 +22,7 @@ function Tooltip({ tip, width }: { tip: Tip | null; width: number }) {
   if (!tip) return null;
   const left = Math.min(Math.max(tip.x, 70), Math.max(70, width - 70));
   return (
-    <div className="pointer-events-none absolute z-20 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-md border border-hud/40 bg-[#07101a]/95 px-2.5 py-1.5 text-xs shadow-lg shadow-black/60"
+    <div className="pointer-events-none absolute z-20 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-md border border-hud/40 bg-overlay/95 px-2.5 py-1.5 text-xs shadow-lg shadow-black/30"
       style={{ left, top: tip.y - 8 }}>
       {tip.content}
     </div>

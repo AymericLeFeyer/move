@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { CheckCircle2, CircleDashed, RefreshCw } from 'lucide-react';
 import { api, useSettings, type Settings, type SyncLog } from '@/lib/api';
-import { PageHeader, Panel, COLORS } from '@/components/ui';
+import { PageHeader, Panel, COLORS, ThemePicker } from '@/components/ui';
 import { cx } from '@/lib/format';
 import { PushPanel } from '@/components/PushPanel';
 
@@ -42,6 +42,13 @@ export function SettingsPage() {
   return (
     <div className="space-y-4">
       <PageHeader kicker="Système" title="Réglages" />
+
+      <Panel title="Apparence" accent={COLORS.hud}>
+        <div className="flex flex-wrap items-center gap-3">
+          <ThemePicker />
+          <span className="text-xs text-muted">« Système » suit le mode clair / sombre du téléphone ou de l’ordinateur. Réglage propre à cet appareil.</span>
+        </div>
+      </Panel>
 
       <div className="grid gap-4 xl:grid-cols-2">
         <Panel title="Bague Ultrahuman" accent={COLORS.activity} right={<Ok on={s.configured.ultrahuman} />}>

@@ -3,6 +3,7 @@ import { NavLink, Outlet } from 'react-router';
 import { BedDouble, BrainCircuit, Footprints, Gauge, MapPinned, Scale, Settings, Waypoints } from 'lucide-react';
 import { useStatus } from '@/lib/api';
 import { ago, cx } from '@/lib/format';
+import { ThemeToggle } from '@/components/ui';
 
 export const NAV = [
   { to: '/', label: 'Contrôle', icon: Gauge, end: true },
@@ -22,7 +23,7 @@ export function Layout() {
   const home = status?.home_state;
   return (
     <div className="min-h-dvh md:pl-56">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-56 flex-col border-r border-line bg-[#060b12]/90 pt-[env(safe-area-inset-top)] backdrop-blur md:flex">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-56 flex-col border-r border-line bg-overlay/90 pt-[env(safe-area-inset-top)] backdrop-blur md:flex">
         <div className="flex items-center gap-2.5 px-5 pb-6 pt-6">
           <img src="/move.svg" alt="" className="h-8 w-8" />
           <div>
@@ -51,13 +52,18 @@ export function Layout() {
             <span className="label !text-[9.5px]">Position</span>
             <span className="ml-auto num">{home === 'home' ? 'maison' : home === 'not_home' ? 'dehors' : home ?? '—'}</span>
           </div>
+          <div className="flex items-center gap-2 pt-1">
+            <span className="label !text-[9.5px]">Thème</span>
+            <ThemeToggle className="ml-auto [&_svg]:h-[15px] [&_svg]:w-[15px]" />
+          </div>
         </div>
       </aside>
 
       <header className="sticky top-0 z-20 flex items-center gap-2 border-b border-line bg-bg/85 px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] backdrop-blur md:hidden">
         <img src="/move.svg" alt="" className="h-7 w-7" />
         <span className="font-display text-base font-semibold tracking-tight glow">MOVE</span>
-        <NavLink to="/poids" className="ml-auto text-muted" aria-label="Poids"><Scale size={18} /></NavLink>
+        <ThemeToggle className="ml-auto" />
+        <NavLink to="/poids" className="text-muted" aria-label="Poids"><Scale size={18} /></NavLink>
         <NavLink to="/correlations" className="text-muted" aria-label="Corrélations"><Waypoints size={18} /></NavLink>
         <NavLink to="/reglages" className="text-muted" aria-label="Réglages"><Settings size={18} /></NavLink>
       </header>
@@ -66,7 +72,7 @@ export function Layout() {
         <Outlet />
       </main>
 
-      <nav className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-[#060b12]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-overlay/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
         {NAV.filter((n) => MOBILE.includes(n.to)).map(({ to, label, icon: Icon, end }) => (
           <NavLink key={to} to={to} end={end}
             className={({ isActive }) => cx('flex flex-1 flex-col items-center gap-0.5 py-2 text-[10px]', isActive ? 'text-hud' : 'text-muted')}>

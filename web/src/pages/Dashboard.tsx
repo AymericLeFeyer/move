@@ -71,7 +71,7 @@ export function Dashboard() {
                 <span className="label">Pas</span>
                 <span className="num text-xs text-muted">objectif {fmt(p?.steps_goal)}</span>
               </div>
-              <div className="num text-5xl font-semibold" style={{ color: 'var(--activity)', textShadow: '0 0 24px rgba(240,120,47,.35)' }}>{fmt(td?.steps)}</div>
+              <div className="num text-5xl font-semibold" style={{ color: 'var(--activity)', textShadow: 'var(--num-glow, none)' }}>{fmt(td?.steps)}</div>
               <Progress value={td?.steps} max={p?.steps_goal ?? 7000} color={COLORS.activity} className="mt-2" />
               {td?.steps_hourly && <HourBars values={td.steps_hourly} />}
             </div>
@@ -162,7 +162,7 @@ function Mini({ label, value }: { label: string; value: string }) {
 
 function Callout({ label, value, sub, color, className }: { label: string; value: string; sub?: string; color: string; className?: string }) {
   return (
-    <div className={cx('absolute min-w-24 rounded-md border border-line/80 bg-[#06101a]/70 px-2.5 py-1.5 backdrop-blur-sm', className)}>
+    <div className={cx('absolute min-w-24 rounded-md border border-line/80 bg-overlay/70 px-2.5 py-1.5 backdrop-blur-sm', className)}>
       <div className="label !text-[9px]" style={{ color }}>{label}</div>
       <div className="num text-base font-semibold leading-tight">{value}</div>
       {sub && <div className="text-[10.5px] text-muted">{sub}</div>}

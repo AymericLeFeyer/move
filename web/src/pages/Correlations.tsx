@@ -14,7 +14,7 @@ const KEYS = ['steps', 'outside_min', 'active_minutes', 'movement_index', 'inact
 function cellColor(r: number | null): string {
   if (r === null) return 'transparent';
   const a = Math.min(1, Math.abs(r));
-  return r > 0 ? `rgba(61,155,240,${0.1 + a * 0.75})` : `rgba(239,85,85,${0.1 + a * 0.75})`;
+  return r > 0 ? `color-mix(in srgb, var(--outside) ${Math.round(10 + a * 75)}%, transparent)` : `color-mix(in srgb, var(--bad) ${Math.round(10 + a * 75)}%, transparent)`;
 }
 
 export function CorrelationsPage() {
