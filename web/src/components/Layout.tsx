@@ -22,7 +22,7 @@ export function Layout() {
   const home = status?.home_state;
   return (
     <div className="min-h-dvh md:pl-56">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-56 flex-col border-r border-line bg-[#060b12]/90 backdrop-blur md:flex">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-56 flex-col border-r border-line bg-[#060b12]/90 pt-[env(safe-area-inset-top)] backdrop-blur md:flex">
         <div className="flex items-center gap-2.5 px-5 pb-6 pt-6">
           <img src="/move.svg" alt="" className="h-8 w-8" />
           <div>
@@ -54,7 +54,7 @@ export function Layout() {
         </div>
       </aside>
 
-      <header className="sticky top-0 z-20 flex items-center gap-2 border-b border-line bg-bg/85 px-4 py-3 backdrop-blur md:hidden">
+      <header className="sticky top-0 z-20 flex items-center gap-2 border-b border-line bg-bg/85 px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] backdrop-blur md:hidden">
         <img src="/move.svg" alt="" className="h-7 w-7" />
         <span className="font-display text-base font-semibold tracking-tight glow">MOVE</span>
         <NavLink to="/poids" className="ml-auto text-muted" aria-label="Poids"><Scale size={18} /></NavLink>
