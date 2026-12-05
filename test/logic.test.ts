@@ -1,0 +1,115 @@
+// Tests de la logique pure : dates, sorties, statistiques, extraction Ultrahuman (données synthétiques).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { addDays, dayStart, localDate, localHour, weekday } from '../shared/time.ts';
+import { outingsFrom, presenceByDay } from '../shared/presence.ts';
+import { pearson, regression, rolling, strength } from '../shared/stats.ts';
+import { extractDay } from '../server/ultrahuman.ts';
+
+const TZ = 'Europe/Paris';
+const at = (iso: string) => Date.parse(iso);
+
+test('dates locales et changements d’heure', () => {
+  assert.equal(dayStart('2026-12-05', TZ), at('2026-12-04T23:00:00Z'));
+  assert.equal(dayStart('2026-07-01', TZ), at('2026-06-30T22:00:00Z'));
+  assert.equal(dayStart('2026-03-29', TZ), at('2026-03-28T23:00:00Z')); // jour du passage à l'heure d'été
+  assert.equal(localDate(at('2026-12-04T23:30:00Z'), TZ), '2026-12-05');
+  assert.equal(localHour(at('2026-12-04T23:30:00Z'), TZ), 0.5);
+  assert.equal(addDays('2026-12-30', 3), '2027-01-02');
+  assert.equal(weekday('2026-12-07'), 0); // lundi
+});
+
+test('sorties : fusion des retours éclair et suppression des sorties trop courtes', () => {
+  const tr = [
+    { at: at('2026-12-01T08:00:00Z'), state: 'not_home' },
+    { at: at('2026-12-01T09:00:00Z'), state: 'home' },
+    { at: at('2026-12-01T09:02:00Z'), state: 'Travail' }, // retour de 2 min : fusion
+    { at: at('2026-12-01T10:00:00Z'), state: 'home' },
+    { at: at('2026-12-01T12:00:00Z'), state: 'not_home' }, // 3 min : ignorée
+    { at: at('2026-12-01T12:03:00Z'), state: 'home' },
+    { at: at('2026-12-01T13:00:00Z'), state: 'unavailable' }, // ignoré
+  ];
+  const o = outingsFrom(tr, at('2026-12-01T20:00:00Z'));
+  assert.equal(o.length, 1);
+  assert.equal(o[0].end - o[0].start, 2 * 3600e3);
+  assert.equal(o[0].zone, 'Travail');
+});
+
+test('sorties : découpage à minuit et sortie en cours', () => {
+  const tr = [
+    { at: at('2026-12-01T22:00:00Z'), state: 'home' },
+    { at: at('2026-12-01T22:30:00Z'), state: 'not_home' }, // 23h30 heure de Paris
+    { at: at('2026-12-02T00:30:00Z'), state: 'home' }, // 1h30
+    { at: at('2026-12-02T15:00:00Z'), state: 'not_home' },
+  ];
+  const now = at('2026-12-02T16:00:00Z');
+  const days = presenceByDay(outingsFrom(tr, now), '2026-12-01', '2026-12-03', TZ, at('2026-12-01T22:00:00Z'), now);
+  assert.deepEqual(days.map((d) => [d.date, d.outsideMin, d.outings, d.known]), [
+    ['2026-12-01', 30, 1, true],
+    ['2026-12-02', 90 + 60, 1, true], // 1h30 après minuit + 1 h en cours
+    ['2026-12-03', 0, 0, false], // futur
+  ]);
+});
+
+test('jours sans donnée de présence', () => {
+  const days = presenceByDay([], '2026-11-01', '2026-11-02', TZ, null, Date.now());
+  assert.ok(days.every((d) => !d.known));
+});
+
+test('statistiques', () => {
+  assert.equal(pearson([[1, 2], [2, 4], [3, 6]])!.toFixed(3), '1.000');
+  assert.equal(pearson([[1, 3], [2, 2], [3, 1]])!.toFixed(3), '-1.000');
+  assert.equal(pearson([[1, 1], [2, 1], [3, 1]]), null);
+  assert.equal(pearson([[1, 1], [2, 2]]), null);
+  assert.deepEqual(regression([[0, 1], [1, 3], [2, 5]]), { a: 1, b: 2 });
+  assert.deepEqual(rolling([1, null, 3, 5], 2), [1, 1, 3, 4]);
+  assert.equal(strength(0.8), 'forte positive');
+  assert.equal(strength(-0.1), 'négligeable');
+});
+
+test('extraction Ultrahuman sur une journée synthétique', () => {
+  const day0 = dayStart('2026-12-04', TZ) / 1000;
+  const items = [
+    { type: 'steps', object: { total: 1500, values: [{ value: 100, timestamp: day0 + 3600 * 9 + 60 }, { value: 50, timestamp: day0 + 3600 * 9 + 400 }, { value: 7, timestamp: day0 + 3600 * 23 + 10 }] } },
+    { type: 'hr', object: { values: [{ value: 60, timestamp: day0 }, { value: 80, timestamp: day0 + 10 }, { value: 0, timestamp: day0 + 20 }] } },
+    { type: 'hrv', object: { avg: 70, trend_title: '-5', trend_direction: 'negative', values: [] } },
+    { type: 'night_rhr', object: { avg: 58 } },
+    { type: 'temp', object: { values: [{ value: 35.0, timestamp: 1 }, { value: 36.0, timestamp: 2 }, { value: 0, timestamp: 3 }] } },
+    { type: 'recovery_index', object: { value: 80 } },
+    { type: 'movement_index', object: { value: 40 } },
+    { type: 'active_minutes', object: { value: 12 } },
+    { type: 'inactive_time', object: { value: 300 } },
+    { type: 'vo2_max', object: { value: 33 } },
+    { type: 'morning_alertness', object: { status: 'low_activity' } },
+    { type: 'Sleep', object: {
+      index_valid: false, // la bague met parfois ce drapeau alors que la nuit est complète
+      bedtime_start: day0 - 3600, bedtime_end: day0 + 7 * 3600,
+      sleep_score: { score: 84 }, total_sleep: { minutes: 450 }, time_in_bed: { minutes: 480 }, sleep_efficiency: { percentage: 90 },
+      deep_sleep: { minutes: 80 }, rem_sleep: { minutes: 100 }, light_sleep: { minutes: 270 },
+      sleep_stages: [{ type: 'awake', stage_time: 1800 }], full_sleep_cycles: { cycles: 4 }, tosses_and_turns: { count: 6 },
+      toss_turn: { subtitle: 'Your movement patterns during sleep indicate slight restlessness.', value: 6 },
+      summary: [{ title: 'Restfulness', state: 'warning', state_title: 'Needs attention' }, { title: 'Timing', state: 'optimal', state_title: 'Optimal' }],
+      sleep_graph: { data: [{ start: day0 - 3600, end: day0, type: 'light_sleep' }, { start: day0, end: day0 + 7 * 3600, type: 'deep_sleep' }] },
+    } },
+  ];
+  const d = extractDay(items, TZ);
+  assert.equal(d.steps, 1500);
+  assert.equal(d.steps_hourly![9], 150);
+  assert.equal(d.steps_hourly![23], 7);
+  assert.equal(d.hr_avg, 70); // les zéros sont ignorés
+  assert.equal(d.skin_temp, 35.5);
+  assert.equal(d.rhr, 58);
+  assert.equal(d.sleep_score, 84);
+  assert.equal(d.sleep_awake_min, 30);
+  assert.equal(d.hypnogram!.length, 2);
+  assert.ok(d.insights.some((i) => i.title === 'Calme du sommeil' && i.text === 'À surveiller' && i.tone === 'warning'));
+  assert.ok(d.insights.some((i) => i.title === 'Agitation' && i.text === 'Légère agitation (6 retournements)'));
+  assert.ok(d.insights.some((i) => i.title === 'Tendance VFC' && i.tone === 'warning'));
+});
+
+test('extraction : journée vide', () => {
+  const d = extractDay([{ type: 'sleep', object: { index_valid: false } }, { type: 'recovery_index', object: { value: null } }], TZ);
+  assert.equal(d.steps, null);
+  assert.equal(d.sleep_score, null);
+  assert.deepEqual(d.insights, []);
+});

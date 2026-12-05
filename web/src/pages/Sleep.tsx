@@ -1,0 +1,166 @@
+// Sommeil : score, durée et phases, horaires, VFC/FC nocturnes, hypnogramme de la dernière nuit.
+import { useState } from 'react';
+import { useDays, useStatus } from '@/lib/api';
+import { PageHeader, Panel, PeriodPicker, Stat, SetupHint, usePeriod, rangeFor, Empty, COLORS } from '@/components/ui';
+import { Lines, useWidth } from '@/components/charts';
+import { RingInsights } from '@/components/RingInsights';
+import { dayLabel, fmt, formatClock, formatDuration, cx } from '@/lib/format';
+import { avgOf, series } from '@/lib/derive';
+import type { Day } from '@shared/metrics';
+
+const STAGES = [
+  { key: 'sleep_deep_min', label: 'Profond', color: '#6a4ce2' },
+  { key: 'sleep_rem_min', label: 'Paradoxal', color: '#9887ef' },
+  { key: 'sleep_light_min', label: 'Léger', color: '#3d9bf0' },
+  { key: 'sleep_awake_min', label: 'Éveil', color: '#e2558f' },
+] as const;
+const STAGE_OF: Record<string, { y: number; color: string; label: string }> = {
+  awake: { y: 0, color: '#e2558f', label: 'Éveil' }, rem_sleep: { y: 1, color: '#9887ef', label: 'Paradoxal' },
+  light_sleep: { y: 2, color: '#3d9bf0', label: 'Léger' }, deep_sleep: { y: 3, color: '#6a4ce2', label: 'Profond' },
+};
+
+export function SleepPage() {
+  const { data: status } = useStatus();
+  const [period, setPeriod] = usePeriod('sleep', 30);
+  const { from, to } = rangeFor(status?.today, period);
+  const { data: days = [] } = useDays(from, to);
+  const nights = days.filter((d) => d.sleep_score !== null && d.sleep_score !== undefined);
+  const [sel, setSel] = useState<string | null>(null);
+  const night = nights.find((d) => d.date === sel) ?? nights[nights.length - 1];
+  const dates = days.map((d) => d.date);
+  const bt = series(nights, 'bedtime_hour').filter((v): v is number => v !== null);
+  const sd = bt.length > 1 ? Math.sqrt(bt.reduce((a, v) => a + (v - bt.reduce((x, y) => x + y, 0) / bt.length) ** 2, 0) / bt.length) * 60 : null;
+
+  return (
+    <div className="space-y-4">
+      <PageHeader kicker="Module" title="Sommeil" right={<PeriodPicker value={period} onChange={setPeriod} />} />
+      <SetupHint status={status} need={['ring']} />
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Stat label="Score moyen" value={fmt(avgOf(nights, 'sleep_score'))} unit="/100" color={COLORS.sleep} />
+        <Stat label="Durée moyenne" value={formatDuration(avgOf(nights, 'sleep_total_min'))} color={COLORS.sleep} sub={`au lit : ${formatDuration(avgOf(nights, 'sleep_in_bed_min'))}`} />
+        <Stat label="Coucher moyen" value={formatClock(avgOf(nights, 'bedtime_hour'))} color={COLORS.sleep} sub={sd !== null ? `régularité ± ${Math.round(sd)} min` : undefined} />
+        <Stat label="Lever moyen" value={formatClock(avgOf(nights, 'wake_hour'))} color={COLORS.sleep} />
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-[1.5fr_1fr]">
+        <Panel title={night ? `Nuit · ${dayLabel(night.date)}` : 'Nuit'} accent={COLORS.sleep}
+          right={nights.length > 1 && (
+            <select value={night?.date} onChange={(e) => setSel(e.target.value)} className="!py-1 text-xs">
+              {[...nights].reverse().map((n) => <option key={n.date} value={n.date}>{dayLabel(n.date)}</option>)}
+            </select>
+          )}>
+          {night ? (
+            <>
+              <div className="mb-4 grid grid-cols-3 gap-3 sm:grid-cols-6">
+                {[
+                  ['Score', fmt(night.sleep_score)], ['Sommeil', formatDuration(night.sleep_total_min)], ['Efficacité', `${fmt(night.sleep_efficiency)} %`],
+                  ['VFC', `${fmt(night.sleep_hrv)} ms`], ['FC', `${fmt(night.sleep_rhr)} bpm`], ['Cycles', fmt(night.sleep_cycles)],
+                ].map(([l, v]) => <div key={l}><div className="label !text-[9.5px]">{l}</div><div className="num text-lg">{v}</div></div>)}
+              </div>
+              {night.hypnogram?.length ? <Hypnogram night={night} /> : <Empty>Pas d’hypnogramme pour cette nuit.</Empty>}
+            </>
+          ) : <Empty>Aucune nuit enregistrée.</Empty>}
+        </Panel>
+        <Panel title="Ce que dit la bague" accent={COLORS.sleep}><RingInsights day={night} /></Panel>
+      </div>
+
+      <Panel title="Phases de sommeil par nuit" accent={COLORS.sleep} right={<div className="flex gap-3 text-[11px] text-muted">{STAGES.map((s) => <span key={s.key} className="flex items-center gap-1"><span className="h-2 w-2 rounded-sm" style={{ background: s.color }} />{s.label}</span>)}</div>}>
+        <StageBars days={days} onPick={setSel} selected={night?.date} />
+      </Panel>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Panel title="Score de sommeil & récupération" accent={COLORS.sleep}>
+          <Lines dates={dates} format={(v) => fmt(v)} series={[
+            { key: 's', label: 'Sommeil', color: 'var(--sleep)', values: series(days, 'sleep_score') },
+            { key: 'r', label: 'Récupération', color: 'var(--recovery)', values: series(days, 'recovery_index') },
+          ]} />
+        </Panel>
+        <Panel title="Horaires" accent={COLORS.sleep}>
+          <Lines dates={dates} format={formatClock} series={[
+            { key: 'b', label: 'Coucher', color: 'var(--sleep)', values: series(days, 'bedtime_hour') },
+          ]} />
+          <Lines dates={dates} height={130} format={formatClock} series={[
+            { key: 'w', label: 'Lever', color: 'var(--warn)', values: series(days, 'wake_hour') },
+          ]} />
+        </Panel>
+        <Panel title="VFC nocturne (ms)" accent={COLORS.recovery}>
+          <Lines dates={dates} format={(v) => fmt(v)} series={[{ key: 'h', label: 'VFC nocturne', color: 'var(--recovery)', values: series(days, 'sleep_hrv') }]} />
+        </Panel>
+        <Panel title="FC nocturne (bpm)" accent={COLORS.recovery}>
+          <Lines dates={dates} format={(v) => fmt(v)} series={[{ key: 'r', label: 'FC nocturne', color: 'var(--body)', values: series(days, 'sleep_rhr') }]} />
+        </Panel>
+      </div>
+    </div>
+  );
+}
+
+function StageBars({ days, onPick, selected }: { days: Day[]; onPick: (d: string) => void; selected?: string }) {
+  const [ref, width] = useWidth<HTMLDivElement>();
+  const max = Math.max(480, ...days.map((d) => STAGES.reduce((a, s) => a + ((d[s.key] as number | null) ?? 0), 0)));
+  const h = 200, bw = days.length ? width / days.length : 0;
+  return (
+    <div ref={ref}>
+      {width > 0 && (
+        <svg width={width} height={h + 18}>
+          {[240, 480, 720].filter((m) => m <= max).map((m) => (
+            <g key={m}><line x1={0} x2={width} y1={h - (m / max) * h} y2={h - (m / max) * h} stroke="var(--line-soft)" />
+              <text x={2} y={h - (m / max) * h - 3} className="num" fill="var(--faint)" fontSize={10}>{m / 60} h</text></g>
+          ))}
+          {days.map((d, i) => {
+            let y = h;
+            const w = Math.max(2, bw * 0.7), x = i * bw + (bw - w) / 2;
+            return (
+              <g key={d.date} onClick={() => d.sleep_score && onPick(d.date)} className={cx(!!d.sleep_score && 'cursor-pointer')} opacity={selected && selected !== d.date ? 0.55 : 1}>
+                <title>{`${dayLabel(d.date)} — ${STAGES.map((s) => `${s.label} ${formatDuration(d[s.key] as number | null)}`).join(' · ')}`}</title>
+                <rect x={i * bw} y={0} width={bw} height={h} fill="transparent" />
+                {STAGES.map((s) => {
+                  const v = (d[s.key] as number | null) ?? 0;
+                  if (!v) return null;
+                  const hh = (v / max) * h;
+                  y -= hh;
+                  return <rect key={s.key} x={x} y={y + 1} width={w} height={Math.max(0, hh - 1)} fill={s.color} rx={1.5} />;
+                })}
+              </g>
+            );
+          })}
+          {days.map((d, i) => i % Math.ceil(days.length / Math.max(1, Math.floor(width / 48))) === 0 && (
+            <text key={d.date} x={i * bw + bw / 2} y={h + 14} textAnchor="middle" className="num" fill="var(--faint)" fontSize={10}>{d.date.slice(8)}/{d.date.slice(5, 7)}</text>
+          ))}
+        </svg>
+      )}
+    </div>
+  );
+}
+
+function Hypnogram({ night }: { night: Day }) {
+  const [ref, width] = useWidth<HTMLDivElement>();
+  const segs = night.hypnogram!;
+  const t0 = segs[0][0], t1 = segs[segs.length - 1][1];
+  const padL = 64, h = 140, row = h / 4;
+  const X = (t: number) => padL + ((t - t0) / (t1 - t0)) * (width - padL);
+  const hours: number[] = [];
+  for (let t = Math.ceil(t0 / 3600) * 3600; t < t1; t += 3600) hours.push(t);
+  return (
+    <div ref={ref}>
+      {width > 0 && (
+        <svg width={width} height={h + 18}>
+          {Object.values(STAGE_OF).map((s) => (
+            <g key={s.label}>
+              <line x1={padL} x2={width} y1={s.y * row + row / 2} y2={s.y * row + row / 2} stroke="var(--line-soft)" />
+              <text x={0} y={s.y * row + row / 2 + 3} className="label" fill="var(--muted)" style={{ fontSize: 9.5 }}>{s.label}</text>
+            </g>
+          ))}
+          {segs.map(([a, b, type], i) => {
+            const s = STAGE_OF[type] ?? STAGE_OF.light_sleep;
+            return <rect key={i} x={X(a)} y={s.y * row + 4} width={Math.max(1, X(b) - X(a))} height={row - 8} rx={2} fill={s.color} opacity={0.9} style={{ filter: `drop-shadow(0 0 3px ${s.color})` }} />;
+          })}
+          {hours.map((t) => (
+            <text key={t} x={X(t)} y={h + 14} textAnchor="middle" className="num" fill="var(--faint)" fontSize={10}>
+              {new Date(t * 1000).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
+            </text>
+          ))}
+        </svg>
+      )}
+    </div>
+  );
+}

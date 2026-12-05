@@ -1,0 +1,29 @@
+# Stack Dockhand : un seul service, un volume pour la base SQLite.
+# L'image est construite par la CI (.github/workflows/release.yml) et publiée sur GHCR.
+
+services:
+  move:
+    image: ghcr.io/aymericlefeyer/move:${TAG:-latest}
+    container_name: move
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-Europe/Paris}
+      # Adresse publique (https://… pour des cookies sécurisés).
+      PUBLIC_URL: ${PUBLIC_URL:-}
+      # Mot de passe (obligatoire) : son empreinte, générée avec
+      #   docker run --rm -it ghcr.io/aymericlefeyer/move node server/hash-password.ts
+      MOVE_PASSWORD_HASH: ${MOVE_PASSWORD_HASH:-}
+      # Facultatif : les jetons se saisissent dans Réglages. Définis ici, ils l'emportent.
+      UH_TOKEN: ${UH_TOKEN:-}
+      HA_URL: ${HA_URL:-}
+      HA_TOKEN: ${HA_TOKEN:-}
+      HA_PERSON: ${HA_PERSON:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    volumes:
+      - move-data:/app/data
+    ports:
+      - '${WEB_PORT:-3000}:3000'
+
+volumes:
+  move-data:
+    name: move-data

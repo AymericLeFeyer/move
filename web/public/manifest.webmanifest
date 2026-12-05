@@ -1,0 +1,9 @@
+{
+  "name": "Move",
+  "short_name": "Move",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#05080d",
+  "theme_color": "#05080d",
+  "icons": [{ "src": "/move.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

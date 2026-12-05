@@ -1,0 +1,111 @@
+// Briques d'interface communes : panneau HUD, tuile chiffrée, sélecteur de période, messages.
+import { useState, type ReactNode } from 'react';
+import { Link } from 'react-router';
+import { AlertTriangle, Info } from 'lucide-react';
+import { cx } from '@/lib/format';
+import { addDays } from '@shared/time';
+import type { Status } from '@/lib/api';
+
+export function Panel({ title, right, children, className, accent, id }: {
+  title?: ReactNode; right?: ReactNode; children: ReactNode; className?: string; accent?: string; id?: string;
+}) {
+  return (
+    <section id={id} className={cx('panel p-4', className)}>
+      {(title || right) && (
+        <header className="mb-3 flex items-center gap-2">
+          {accent && <span className="h-3 w-[3px] rounded-full" style={{ background: accent, boxShadow: `0 0 8px ${accent}` }} />}
+          {title && <h2 className="label !text-[11px] !text-text/80">{title}</h2>}
+          <div className="ml-auto flex items-center gap-2">{right}</div>
+        </header>
+      )}
+      {children}
+    </section>
+  );
+}
+
+export function Stat({ label, value, unit, color, sub, children }: {
+  label: string; value: ReactNode; unit?: string; color?: string; sub?: ReactNode; children?: ReactNode;
+}) {
+  return (
+    <div className="panel flex flex-col gap-1 p-3.5">
+      <div className="label flex items-center gap-1.5">
+        {color && <span className="h-1.5 w-1.5 rounded-full" style={{ background: color, boxShadow: `0 0 6px ${color}` }} />}
+        {label}
+      </div>
+      <div className="flex items-baseline gap-1">
+        <span className="num text-2xl font-semibold text-text">{value}</span>
+        {unit && <span className="text-xs text-muted">{unit}</span>}
+      </div>
+      {sub && <div className="text-xs text-muted">{sub}</div>}
+      {children}
+    </div>
+  );
+}
+
+export function PageHeader({ title, kicker, right }: { title: string; kicker?: string; right?: ReactNode }) {
+  return (
+    <div className="mb-5 flex flex-wrap items-end gap-3">
+      <div>
+        {kicker && <div className="label !text-hud/80">{kicker}</div>}
+        <h1 className="text-2xl font-semibold text-text md:text-3xl">{title}</h1>
+      </div>
+      <div className="ml-auto flex items-center gap-2">{right}</div>
+    </div>
+  );
+}
+
+export const PERIODS = [
+  { days: 7, label: '7 J' },
+  { days: 30, label: '30 J' },
+  { days: 90, label: '90 J' },
+  { days: 365, label: '1 AN' },
+];
+
+/** Période affichée, mémorisée par page. */
+export function usePeriod(key: string, def = 30) {
+  const [days, setDays] = useState<number>(() => Number(localStorage.getItem(`move:period:${key}`)) || def);
+  return [days, (d: number) => { localStorage.setItem(`move:period:${key}`, String(d)); setDays(d); }] as const;
+}
+export const rangeFor = (today: string | undefined, days: number) => (today ? { from: addDays(today, -(days - 1)), to: today } : { from: undefined, to: undefined });
+
+export function PeriodPicker({ value, onChange }: { value: number; onChange: (d: number) => void }) {
+  return (
+    <div className="flex rounded-md border border-line bg-panel p-0.5" role="group" aria-label="Période">
+      {PERIODS.map((p) => (
+        <button key={p.days} onClick={() => onChange(p.days)} aria-pressed={value === p.days}
+          className={cx('num rounded px-2.5 py-1 text-[11px] transition', value === p.days ? 'bg-hud/15 text-hud shadow-[0_0_10px_rgba(95,212,255,.2)]' : 'text-muted hover:text-text')}>
+          {p.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function Notice({ tone = 'info', children, action }: { tone?: 'info' | 'warn'; children: ReactNode; action?: ReactNode }) {
+  const warn = tone === 'warn';
+  return (
+    <div className={cx('flex items-center gap-3 rounded-lg border px-3.5 py-2.5 text-sm', warn ? 'border-warn/40 bg-warn/10 text-warn' : 'border-hud/30 bg-hud/5 text-hud')}>
+      {warn ? <AlertTriangle size={16} className="shrink-0" /> : <Info size={16} className="shrink-0" />}
+      <div className="flex-1 text-text/90">{children}</div>
+      {action}
+    </div>
+  );
+}
+
+export function Empty({ children }: { children: ReactNode }) {
+  return <div className="flex min-h-24 items-center justify-center rounded-lg border border-dashed border-line px-4 py-6 text-center text-sm text-muted">{children}</div>;
+}
+
+/** Bandeau de configuration manquante. */
+export function SetupHint({ status, need }: { status?: Status; need: ('ring' | 'presence')[] }) {
+  if (!status) return null;
+  const missing: string[] = [];
+  if (need.includes('ring') && !status.sync.ultrahuman) missing.push('la bague Ultrahuman');
+  if (need.includes('presence') && !status.sync.home_assistant) missing.push('Home Assistant');
+  if (!missing.length) return null;
+  return <Notice action={<Link to="/reglages" className="btn btn-primary">Configurer</Link>}>Connecte {missing.join(' et ')} pour remplir cette page.</Notice>;
+}
+
+export const COLORS = {
+  activity: 'var(--activity)', sleep: 'var(--sleep)', recovery: 'var(--recovery)', outside: 'var(--outside)', body: 'var(--body)', hud: 'var(--hud)',
+};
