@@ -59,7 +59,7 @@ export function Layout() {
         </div>
       </aside>
 
-      <header className="sticky top-0 z-20 flex items-center gap-2 border-b border-line bg-bg/85 px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] backdrop-blur md:hidden">
+      <header className="sticky top-0 z-20 flex items-center gap-2 border-b border-line bg-bg/85 px-4 pb-3 pt-[calc(1.25rem+env(safe-area-inset-top))] backdrop-blur md:hidden">
         <img src="/move.svg" alt="" className="h-7 w-7" />
         <span className="font-display text-base font-semibold tracking-tight glow">MOVE</span>
         <ThemeToggle className="ml-auto" />

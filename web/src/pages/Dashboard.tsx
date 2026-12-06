@@ -1,6 +1,7 @@
 // Centre de contrôle : la journée en cours, la silhouette 3D, et les tendances longues.
 import { lazy, Suspense, useMemo } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useStatus, useDays } from '@/lib/api';
 import { Panel, Notice, SetupHint, COLORS } from '@/components/ui';
 import { Gauge, Heatmap, DayStrip, Progress, Sparkline } from '@/components/charts';
@@ -17,8 +18,15 @@ export function Dashboard() {
   const today = status?.today;
   const from = today ? addDays(today, -181) : undefined;
   const { data: days = [] } = useDays(from, today);
-  const td = days[days.length - 1] as Day | undefined;
-  const yd = days[days.length - 2] as Day | undefined;
+  // Jour affiché (?jour=AAAA-MM-JJ), borné à la fenêtre chargée ; aujourd'hui par défaut.
+  const [params, setParams] = useSearchParams();
+  const asked = params.get('jour');
+  const selected = today && from && asked && asked >= from && asked < today ? asked : today;
+  const isToday = selected === today;
+  const idx = selected ? days.findIndex((d) => d.date === selected) : -1;
+  const td = (idx >= 0 ? days[idx] : undefined) as Day | undefined;
+  const yd = (idx > 0 ? days[idx - 1] : undefined) as Day | undefined;
+  const goTo = (date: string) => setParams(date === today ? {} : { jour: date }, { replace: true });
   const last30 = days.slice(-30);
   const last14 = days.slice(-14);
   const p = status?.profile;
@@ -46,8 +54,12 @@ export function Dashboard() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-end gap-3">
         <div>
-          <div className="label !text-hud/80">Centre de contrôle</div>
-          <h1 className="text-2xl font-semibold capitalize md:text-3xl">{today ? longDate(today) : '…'}</h1>
+          <div className="label !text-hud/80">Centre de contrôle{selected && !isToday && <> · <button className="hover:text-hud" onClick={() => today && goTo(today)}>revenir à aujourd’hui</button></>}</div>
+          <div className="flex items-center gap-1">
+            <DayButton label="Jour précédent" disabled={!selected || !from || selected <= from} onClick={() => selected && goTo(addDays(selected, -1))}><ChevronLeft size={20} /></DayButton>
+            <h1 className="text-2xl font-semibold capitalize md:text-3xl">{selected ? longDate(selected) : '…'}</h1>
+            <DayButton label="Jour suivant" disabled={!selected || isToday} onClick={() => selected && goTo(addDays(selected, 1))}><ChevronRight size={20} /></DayButton>
+          </div>
         </div>
         <div className="ml-auto flex items-center gap-2 text-xs text-muted">
           <span className={cx('h-2 w-2 rounded-full', status?.home_state && status.home_state !== 'home' ? 'bg-good pulse' : 'bg-outside')} />
@@ -64,7 +76,7 @@ export function Dashboard() {
 
       <div className="grid gap-4 lg:grid-cols-[1fr_1.15fr_0.85fr]">
         {/* Journée en cours */}
-        <Panel title="Journée en cours" accent={COLORS.activity}>
+        <Panel title={isToday ? 'Journée en cours' : 'Journée'} accent={COLORS.activity}>
           <div className="space-y-5">
             <div>
               <div className="flex items-baseline justify-between">
@@ -148,6 +160,15 @@ export function Dashboard() {
         <Trend label="Récupération · 14 j" values={series(last14, 'recovery_index')} color="var(--recovery)" avg={avgOf(last14, 'recovery_index')} f={(v) => fmt(v)} />
       </div>
     </div>
+  );
+}
+
+function DayButton({ label, disabled, onClick, children }: { label: string; disabled: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button type="button" aria-label={label} title={label} disabled={disabled} onClick={onClick}
+      className="grid h-8 w-8 place-items-center rounded-md text-muted transition hover:bg-panel-2 hover:text-hud disabled:pointer-events-none disabled:opacity-25">
+      {children}
+    </button>
   );
 }
 
